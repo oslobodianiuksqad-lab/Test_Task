@@ -1,0 +1,290 @@
+{
+  "info": {
+    "_postman_id": "a4739ac8-92f6-4de8-a511-501a09c391f1",
+    "name": "Test_task_Part_2_API_testing",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "19454270",
+    "_collection_link": "https://go.postman.co/collection/19454270-a4739ac8-92f6-4de8-a511-501a09c391f1?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Poi tests",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "//01_Response time & status code validation",
+              "pm.test('Response time &status code validation', function(){",
+              "    ",
+              "    pm.response.to.have.status(200);",
+              "    pm.expect(pm.response.responseTime).to.be.below(1000); ",
+              "    ",
+              "});",
+              "//02 Smoke: The responce is not empty",
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test(\"POI response is a non-empty array\", function(){",
+              "    pm.expect(jsonData).to.be.an('array').that.is.not.empty;",
+              "});",
+              "",
+              "// 03_Schema validation",
+              "var jsonData = pm.response.json();",
+              "",
+              "pm.test('Schema validation', function() {",
+              "    pm.expect(jsonData).to.be.an('array');",
+              "",
+              "    var firstStation = jsonData[0];",
+              "",
+              "    // 1. Mandatory base station fields",
+              "    pm.expect(firstStation).to.have.property('ID').that.is.a('number');",
+              "    pm.expect(firstStation).to.have.property('UUID').that.is.a('string');",
+              "        ",
+              "    // 2. Mandatory AddressInfo",
+              "    pm.expect(firstStation).to.have.property('AddressInfo');   ",
+              "    pm.expect(firstStation.AddressInfo).to.have.property('ID').that.is.a('number');    ",
+              "    pm.expect(firstStation.AddressInfo).to.have.property('Title').that.is.a('string');",
+              "    pm.expect(firstStation.AddressInfo).to.have.property('Town').that.is.a('string');",
+              "    pm.expect(firstStation.AddressInfo).to.have.property('Latitude').that.is.a('number');",
+              "    pm.expect(firstStation.AddressInfo).to.have.property('Longitude').that.is.a('number');",
+              "",
+              "    // 3. Station Connections",
+              "    pm.expect(firstStation).to.have.property('Connections').that.is.an('array');      ",
+              "    ",
+              "    if (firstStation.Connections.length > 0) {",
+              "        var firstConnection = firstStation.Connections[0];",
+              "        ",
+              "        // Mandatory connection fields",
+              "        pm.expect(firstConnection).to.have.property('ID').that.is.a('number'); ",
+              "        pm.expect(firstConnection).to.have.property('ConnectionTypeID').that.is.a('number');",
+              "",
+              "        // Optional connection status: validates property if present, otherwise verifies it is strictly null",
+              "        if (firstConnection.StatusType !== null && firstConnection.StatusType !== undefined) {",
+              "            pm.expect(firstConnection.StatusType).to.have.property('IsOperational').that.is.a('boolean');",
+              "        } else {",
+              "            pm.expect(firstConnection.StatusType).to.be.null;",
+              "        }",
+              "    }",
+              "",
+              "    // 4. Station StatusType: either a valid object or strictly null",
+              "    if (firstStation.StatusType !== null && firstStation.StatusType !== undefined) {",
+              "        pm.expect(firstStation.StatusType).to.have.property('ID').that.is.a('number');",
+              "        pm.expect(firstStation.StatusType).to.have.property('Title').that.is.a('string');",
+              "        pm.expect(firstStation.StatusType).to.have.property('IsOperational').that.is.a('boolean');",
+              "    } else {",
+              "        pm.expect(firstStation.StatusType).to.be.null;",
+              "    }",
+              "",
+              "    // 5. UsageType: either a valid object or strictly null",
+              "    if (firstStation.UsageType !== null && firstStation.UsageType !== undefined) {",
+              "        pm.expect(firstStation.UsageType).to.have.property('ID').that.is.a('number');",
+              "        pm.expect(firstStation.UsageType).to.have.property('Title').that.is.a('string');",
+              "        pm.expect(firstStation.UsageType).to.have.property('IsPayAtLocation').that.is.a('boolean');",
+              "    } else {",
+              "        pm.expect(firstStation.UsageType).to.be.null;",
+              "    }",
+              "",
+              "    // 6. SubmissionStatus: either a valid object or strictly null",
+              "    if (firstStation.SubmissionStatus !== null && firstStation.SubmissionStatus !== undefined) {",
+              "        pm.expect(firstStation.SubmissionStatus).to.have.property('ID').that.is.a('number');",
+              "        pm.expect(firstStation.SubmissionStatus).to.have.property('Title').that.is.a('string');",
+              "        pm.expect(firstStation.SubmissionStatus).to.have.property('IsLive').that.is.a('boolean');",
+              "    } else {",
+              "        pm.expect(firstStation.SubmissionStatus).to.be.null;",
+              "    }",
+              "});",
+              "",
+              "//04_Business logic validation",
+              "//All stations are in a selected country",
+              "var country = pm.request.url.query.get(\"countrycode\").toUpperCase();",
+              "",
+              "pm.test(\"Business Logic: All returned stations belong to the requested country (\" + country + \")\", function () {",
+              "    jsonData.forEach(function(station, index) {",
+              "        pm.expect(station.AddressInfo.Country.ISOCode, \"Station at index \" + index).to.eql(country);",
+              "    });",
+              "});",
+              "",
+              "// The charging stations wit hthe (PowerKW >= 50) are present in the results",
+              "pm.test(\"Business Logic: At least one fast charger (>= 50kW) exists\", function () {",
+              "    ",
+              "    var isFastCharger = jsonData.some(station => ",
+              "        station.Connections.some(conn => conn.PowerKW >= 50)",
+              "    );",
+              "    ",
+              "    pm.expect(isFastCharger).to.be.true;",
+              "});",
+              "",
+              "",
+              ""
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "accept",
+            "value": "application/json, text/plain, */*"
+          },
+          {
+            "key": "accept-language",
+            "value": "en-US,en;q=0.9,uk;q=0.8"
+          },
+          {
+            "key": "content-type",
+            "value": "application/json"
+          },
+          {
+            "key": "origin",
+            "value": "https://map.openchargemap.io"
+          },
+          {
+            "key": "priority",
+            "value": "u=1, i"
+          },
+          {
+            "key": "referer",
+            "value": "https://map.openchargemap.io/"
+          },
+          {
+            "key": "sec-ch-ua",
+            "value": "\"Chromium\";v=\"158\", \"Not.A/Brand\";v=\"24\", \"Google Chrome\";v=\"158\""
+          },
+          {
+            "key": "sec-ch-ua-mobile",
+            "value": "?0"
+          },
+          {
+            "key": "sec-ch-ua-platform",
+            "value": "\"Windows\""
+          },
+          {
+            "key": "sec-fetch-dest",
+            "value": "empty"
+          },
+          {
+            "key": "sec-fetch-mode",
+            "value": "cors"
+          },
+          {
+            "key": "sec-fetch-site",
+            "value": "same-site"
+          },
+          {
+            "key": "user-agent",
+            "value": "Mozilla/5.0 ^(Windows NT 10.0; Win64; x64^) AppleWebKit/537.36 ^(KHTML, like Gecko^) Chrome/158.0.0.0 Safari/537.36"
+          },
+          {
+            "key": "x-api-key",
+            "value": "9bb03e5b-0fb2-4916-9b2b-26c6bd27a56a"
+          }
+        ],
+        "url": {
+          "raw": "https://api.openchargemap.io/v3/poi/?client=ocm.app.ionic.9.0.0&output=json&maxresults=100&countrycode=UA&latitude=49.6586915&longitude=25.7835695&distance=50",
+          "protocol": "https",
+          "host": [
+            "api",
+            "openchargemap",
+            "io"
+          ],
+          "path": [
+            "v3",
+            "poi",
+            ""
+          ],
+          "query": [
+            {
+              "key": "client",
+              "value": "ocm.app.ionic.9.0.0"
+            },
+            {
+              "key": "output",
+              "value": "json"
+            },
+            {
+              "key": "maxresults",
+              "value": "100"
+            },
+            {
+              "key": "countrycode",
+              "value": "UA"
+            },
+            {
+              "key": "latitude",
+              "value": "49.6586915"
+            },
+            {
+              "key": "longitude",
+              "value": "25.7835695"
+            },
+            {
+              "key": "distance",
+              "value": "50"
+            }
+          ]
+        },
+        "description": "Generated from cURL: curl --url ^\"https://api.openchargemap.io/v3/poi/?client=ocm.app.ionic.9.0.0^&verbose=false^&output=json^&includecomments=true^&maxresults=500^&compact=true^&boundingbox=^(51.8276587044262,31.97237890472087^),^(51.839340537992115,31.98242109527274^)^\" ^\n  -H ^\"accept: application/json, text/plain, */*^\" ^\n  -H ^\"accept-language: en-US,en;q=0.9,uk;q=0.8^\" ^\n  -H ^\"content-type: application/json^\" ^\n  -H ^\"origin: https://map.openchargemap.io^\" ^\n  -H ^\"priority: u=1, i^\" ^\n  -H ^\"referer: https://map.openchargemap.io/^\" ^\n  -H ^\"sec-ch-ua: ^\\^\"Chromium^\\^\";v=^\\^\"158^\\^\", ^\\^\"Not.A/Brand^\\^\";v=^\\^\"24^\\^\", ^\\^\"Google Chrome^\\^\";v=^\\^\"158^\\^\"^\" ^\n  -H ^\"sec-ch-ua-mobile: ?0^\" ^\n  -H ^\"sec-ch-ua-platform: ^\\^\"Windows^\\^\"^\" ^\n  -H ^\"sec-fetch-dest: empty^\" ^\n  -H ^\"sec-fetch-mode: cors^\" ^\n  -H ^\"sec-fetch-site: same-site^\" ^\n  -H ^\"user-agent: Mozilla/5.0 ^(Windows NT 10.0; Win64; x64^) AppleWebKit/537.36 ^(KHTML, like Gecko^) Chrome/158.0.0.0 Safari/537.36^\" ^\n  -H ^\"x-api-key: 9bb03e5b-0fb2-4916-9b2b-26c6bd27a56a^\""
+      },
+      "response": []
+    },
+    {
+      "name": "Referencedata tests",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "//01_Response time & status code validation\npm.test('Response time &status code validation', function(){\n    \n    pm.response.to.have.status(200);\n    pm.expect(pm.response.responseTime).to.be.below(1000); \n    \n});\n\n//02_Schema validation\nvar jsonData = pm.response.json();\n\npm.test('Schema validation', function(){\n    \n    pm.expect(jsonData).to.be.an('object');  \n\n    pm.expect(jsonData).to.have.property ('ChargerTypes'); \n    pm.expect(jsonData).to.have.property ('ConnectionTypes'); \n    pm.expect(jsonData).to.have.property ('CurrentTypes'); \n    pm.expect(jsonData).to.have.property ('Countries'); \n    pm.expect(jsonData).to.have.property ('DataProviders'); \n    pm.expect(jsonData).to.have.property ('Operators'); \n    pm.expect(jsonData).to.have.property ('StatusTypes'); \n    pm.expect(jsonData).to.have.property ('SubmissionStatusTypes'); \n    pm.expect(jsonData).to.have.property ('UsageTypes'); \n    pm.expect(jsonData).to.have.property ('UserCommentTypes'); \n    pm.expect(jsonData).to.have.property ('CheckinStatusTypes'); \n    pm.expect(jsonData).to.have.property ('DataTypes'); \n    pm.expect(jsonData).to.have.property ('MetadataGroups'); \n    pm.expect(jsonData).to.have.property ('ChargePoint'); \n    pm.expect(jsonData).to.have.property ('UserComment');   \n\n    var firstChargerType= jsonData.ChargerTypes[0];\n\n    pm.expect(firstChargerType).to.have.property ('Title'); \n    pm.expect(firstChargerType.Title).to.be.a('string');\n    pm.expect(firstChargerType).to.have.property('ID'); \n    pm.expect(firstChargerType.ID).to.be.a('number');\n    pm.expect(firstChargerType).to.have.property ('IsFastChargeCapable'); \n    pm.expect(firstChargerType.IsFastChargeCapable).to.be.a('boolean');\n    pm.expect(firstChargerType).to.have.property ('Comments'); \n    pm.expect(firstChargerType.Comments).to.be.a('string');\n\n    var firstCountry = jsonData.Countries[0];\n\n    pm.expect(firstCountry).to.have.property ('ID'); \n    pm.expect(firstCountry.ID).to.be.a('number');\n    pm.expect(firstCountry).to.have.property ('Title'); \n    pm.expect(firstCountry.Title).to.be.a('string');\n});\n\n//03_Business logic validation\npm.test('Business logic validation', function() {\n    // 1. Countries dictionary is not empty (more than 50 countries)\n    pm.expect(jsonData.Countries.length).to.be.above(50);\n\n    // 2. Level 3 is a Fast Charge station\n    var level3 = jsonData.ChargerTypes.find(item => item.ID === 3);\n    pm.expect(level3, \"Charger type with ID 3 is missing\").to.exist;\n    pm.expect(level3.IsFastChargeCapable).to.be.true;\n\n    // 3. The Operational status exists, active stations search\n    var operationalStatus = jsonData.StatusTypes.find(s => s.ID === 50);\n    pm.expect(operationalStatus, \"Status type with ID 50 is missing\").to.exist;\n    pm.expect(operationalStatus.Title).to.eql(\"Operational\");\n\n    // 4. The CCS Type 2 connector present in the list (dominant European EV charging standard)\n    var ccs2 = jsonData.ConnectionTypes.find(c => c.Title === \"CCS (Type 2)\");\n    pm.expect(ccs2, \"Connection type 'CCS (Type 2)' is missing\").to.exist;\n});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-api-key",
+            "value": "9bb03e5b-0fb2-4916-9b2b-26c6bd27a56a"
+          }
+        ],
+        "url": {
+          "raw": "https://api.openchargemap.io/v3/referencedata/?client=ocm.app.ionic.9.0.0&output=json&verbose=false&compact=true",
+          "protocol": "https",
+          "host": [
+            "api",
+            "openchargemap",
+            "io"
+          ],
+          "path": [
+            "v3",
+            "referencedata",
+            ""
+          ],
+          "query": [
+            {
+              "key": "client",
+              "value": "ocm.app.ionic.9.0.0"
+            },
+            {
+              "key": "output",
+              "value": "json"
+            },
+            {
+              "key": "verbose",
+              "value": "false"
+            },
+            {
+              "key": "compact",
+              "value": "true"
+            }
+          ]
+        },
+        "description": "Generated from cURL: curl --url ^\"https://api.openchargemap.io/v3/referencedata/?client=ocm.app.ionic.9.0.0^&output=json^&verbose=false^&compact=true^\" ^\n  -H ^\"accept: application/json, text/plain, */*^\" ^\n  -H ^\"accept-language: en-US,en;q=0.9,uk;q=0.8^\" ^\n  -H ^\"content-type: application/json^\" ^\n  -H ^\"origin: https://map.openchargemap.io^\" ^\n  -H ^\"priority: u=1, i^\" ^\n  -H ^\"referer: https://map.openchargemap.io/^\" ^\n  -H ^\"sec-ch-ua: ^\\^\"Chromium^\\^\";v=^\\^\"158^\\^\", ^\\^\"Not.A/Brand^\\^\";v=^\\^\"24^\\^\", ^\\^\"Google Chrome^\\^\";v=^\\^\"158^\\^\"^\" ^\n  -H ^\"sec-ch-ua-mobile: ?0^\" ^\n  -H ^\"sec-ch-ua-platform: ^\\^\"Windows^\\^\"^\" ^\n  -H ^\"sec-fetch-dest: empty^\" ^\n  -H ^\"sec-fetch-mode: cors^\" ^\n  -H ^\"sec-fetch-site: same-site^\" ^\n  -H ^\"user-agent: Mozilla/5.0 ^(Windows NT 10.0; Win64; x64^) AppleWebKit/537.36 ^(KHTML, like Gecko^) Chrome/158.0.0.0 Safari/537.36^\" ^\n  -H ^\"x-api-key: 9bb03e5b-0fb2-4916-9b2b-26c6bd27a56a^\""
+      },
+      "response": []
+    }
+  ]
+}
